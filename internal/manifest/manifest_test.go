@@ -294,3 +294,35 @@ func TestValidateStrictRejectsUnknownRequirements(t *testing.T) {
 		t.Fatalf("requirements JSON = %s, %v", encoded, err)
 	}
 }
+
+func TestDesktopActionsValidation(t *testing.T) {
+	const prefix = `{"schemaVersion":1,"id":"com.example.desktop","name":"Desktop","version":"1.0.0","hostApi":{"min":1,"max":1},`
+	const valid = `{"id":"action","label":"Action","locations":["files.context"]}`
+	tests := []struct {
+		name    string
+		web     bool
+		actions string
+		want    string
+	}{
+		{"optional", false, "", ""},
+		{"valid", true, valid, ""},
+		{"needs web", false, valid, "requires entry.web"},
+		{"empty id", true, `{"label":"Action","locations":["files.context"]}`, "missing or duplicate id"},
+		{"duplicate id", true, valid + "," + valid, "missing or duplicate id"},
+		{"empty label", true, `{"id":"action","label":" ","locations":["files.context"]}`, "label and locations"},
+		{"empty locations", true, `{"id":"action","label":"Action","locations":[]}`, "label and locations"},
+		{"unknown location", true, `{"id":"action","label":"Action","locations":["files.toolbar"]}`, "unknown location"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entry := `"entry":{"lua":"lua/init.lua"}`
+			if tt.web {
+				entry = `"entry":{"web":"web/index.html"}`
+			}
+			_, err := Parse([]byte(prefix + entry + `,"contributes":{"desktopActions":[` + tt.actions + `]}}`))
+			if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
+				t.Fatalf("Parse error = %v, want %q", err, tt.want)
+			}
+		})
+	}
+}

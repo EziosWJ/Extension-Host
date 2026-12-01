@@ -98,6 +98,8 @@ ext logs com.example.hello --data-dir ./ext-data --lines 50
 
 ZIP 根目录必须包含 `manifest.json`。入口路径相对于包根目录，且至少声明一个入口。
 
+可选的 `contributes.desktopActions` 按声明顺序列出 `{id, label, locations}`。动作 ID 在插件内唯一，标签与位置不可为空，声明动作须提供 `entry.web`。支持的位置为 `files.context`、`files.more`、`terminal.menu` 和 `terminalSessions.row`。安装与 `ext validate` 均校验该字段，管理 API 的列表和详情会返回声明。桌面菜单和 iframe 通信由 GoDesk 实现。
+
 ```text
 manifest.json
 web/index.html

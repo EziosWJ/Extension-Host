@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -872,5 +873,43 @@ func TestPluginMetadataAndIcon(t *testing.T) {
 				t.Fatalf("icon symlink: %d %q", response.Code, response.Body)
 			}
 		})
+	}
+}
+
+func TestDesktopActionsInPluginManagementAPI(t *testing.T) {
+	ctx := testContext(t)
+	extensionHost, _ := newTestHost(t, ctx)
+	const declaration = `[
+		{"id":"first","label":"First","locations":["files.context","files.more"]},
+		{"id":"second","label":"Second","locations":["terminal.menu","terminalSessions.row"]}
+	]`
+	const manifestPrefix = `{"schemaVersion":1,"id":"com.example.desktop-actions","name":"Desktop Actions","version":"1.0.0","hostApi":{"min":1,"max":1},`
+	installPackage(t, ctx, extensionHost, manifestPrefix+`"entry":{"web":"web/index.html"},"contributes":{"desktopActions":`+declaration+`}}`, map[string]string{"web/index.html": "<!doctype html>"})
+	h := extensionHost.Handler(host.HTTPOptions{})
+	get := func(path string, value any) {
+		t.Helper()
+		response := httptest.NewRecorder()
+		h.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), value) != nil {
+			t.Fatalf("GET %s: %d %s", path, response.Code, response.Body)
+		}
+	}
+	var list struct {
+		Plugins []host.Plugin
+	}
+	var detail host.Plugin
+	get("/api/v1/extensions", &list)
+	get("/api/v1/extensions/com.example.desktop-actions", &detail)
+	if len(list.Plugins) != 1 {
+		t.Fatalf("plugins: %+v", list.Plugins)
+	}
+	var want []host.DesktopAction
+	if err := json.Unmarshal([]byte(declaration), &want); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []host.Plugin{list.Plugins[0], detail} {
+		if p.Contributes == nil || !reflect.DeepEqual(p.Contributes.DesktopActions, want) {
+			t.Fatalf("contributions: %+v, want %+v", p.Contributes, want)
+		}
 	}
 }

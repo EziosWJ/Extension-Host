@@ -86,6 +86,7 @@ type Plugin struct {
 	Categories   []string               `json:"categories,omitempty"`
 	Keywords     []string               `json:"keywords,omitempty"`
 	Requirements *Requirements          `json:"requirements,omitempty"`
+	Contributes  *Contributions         `json:"contributes,omitempty"`
 	Locales      map[string]Locale      `json:"locales,omitempty"`
 	ID           string                 `json:"id"`
 	Name         string                 `json:"name"`
@@ -120,6 +121,12 @@ type ConfigField struct {
 	Label       string   `json:"label,omitempty"`
 	Description string   `json:"description,omitempty"`
 }
+
+// Contributions describes optional embedding desktop integrations.
+type Contributions = manifest.Contributions
+
+// DesktopAction adds an action to named desktop menus.
+type DesktopAction = manifest.DesktopAction
 
 // Author identifies the plugin publisher or maintainer.
 type Author = manifest.Author
@@ -327,6 +334,7 @@ func pluginFromView(view lifecycle.View) Plugin {
 		Keywords:       view.Keywords,
 		Requirements:   view.Requirements,
 		Locales:        view.Locales,
+		Contributes:    view.Contributes,
 		ID:             view.ID,
 		Name:           view.Name,
 		Version:        view.Version,

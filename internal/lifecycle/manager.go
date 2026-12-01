@@ -46,6 +46,7 @@ type View struct {
 	Categories   []string                        `json:"categories,omitempty"`
 	Keywords     []string                        `json:"keywords,omitempty"`
 	Requirements *manifest.Requirements          `json:"requirements,omitempty"`
+	Contributes  *manifest.Contributions         `json:"contributes,omitempty"`
 	Locales      map[string]manifest.Locale      `json:"locales,omitempty"`
 	ID           string                          `json:"id"`
 	Name         string                          `json:"name"`
@@ -794,6 +795,13 @@ func (m *Manager) viewLocked(state *state) View {
 			requirements.OS = slices.Clone(requirements.OS)
 			requirements.Commands = slices.Clone(requirements.Commands)
 			view.Requirements = &requirements
+		}
+		if metadata.Contributes != nil {
+			actions := slices.Clone(metadata.Contributes.DesktopActions)
+			for i := range actions {
+				actions[i].Locations = slices.Clone(actions[i].Locations)
+			}
+			view.Contributes = &manifest.Contributions{DesktopActions: actions}
 		}
 		view.Locales = maps.Clone(metadata.Locales)
 		for lang, locale := range view.Locales {

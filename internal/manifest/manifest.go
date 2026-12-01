@@ -48,6 +48,7 @@ type Manifest struct {
 	Categories     []string               `json:"categories,omitempty"`
 	Keywords       []string               `json:"keywords,omitempty"`
 	Requirements   *Requirements          `json:"requirements,omitempty"`
+	Contributes    *Contributions         `json:"contributes,omitempty"`
 	Locales        map[string]Locale      `json:"locales,omitempty"`
 }
 
@@ -219,6 +220,9 @@ func (m *Manifest) validateStructure() error {
 				return fmt.Errorf("manifest.json: locales[%q].config contains an empty field name", lang)
 			}
 		}
+	}
+	if err := m.validateDesktopActions(); err != nil {
+		return err
 	}
 	if err := m.validateNative(); err != nil {
 		return err
